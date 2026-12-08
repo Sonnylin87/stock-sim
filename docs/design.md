@@ -24,7 +24,10 @@
 - 技術指標用「含息報酬指數」計算，避免把除息缺口當成下跌。
 - 買股用整數股（零股可買），不夠買一股的錢留在現金。
 
-## 資料（`python tools/fetch_data.py` 更新，更新後把 `js/app.js` 的 `V` 和 `index.html` 的 `?v=` 加 1）
+## 資料
+- **每週六早上 8 點自動更新**（`.github/workflows/update-data.yml`，也可以在 GitHub Actions 頁面手動 Run workflow）。手動更新就跑 `python tools/fetch_data.py`。
+- 資料檢查沒過（天數或配息次數變少、最新日期超過 10 天前）就整批不寫入，workflow 失敗時 GitHub 會寄信。
+- 瀏覽器快取：資料檔的 `?v=` 會自動用 `index.json` 的更新日期，不用手動改。改 js／css 時才需要把 `index.html` 的 `?v=` 加 1。
 - 收盤價：Yahoo（已做分割調整）；現金股利：證交所 TWT49U（快取在 `tools/cache/`）。
 - **只用 2010 年以後**：Yahoo 更早的台股資料雜訊多，證交所 API 也只到 2010 年。
 - 自動清理：幾天內彈回原價的假跳動 → 刪除；超過漲跌停又沒彈回的跳空 → 當公司行動，往前等比例調整。
@@ -33,6 +36,5 @@
 - Python 3.13 連證交所會出現憑證錯誤，所以改用 curl 下載。
 
 ## 還沒做／可以加
-- GitHub Actions 每週自動更新資料
 - 更多個股、美股
 - 淺色／深色切換按鈕（目前跟著系統設定）
