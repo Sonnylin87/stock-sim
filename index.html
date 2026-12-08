@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>時光機投資模擬器</title>
+<meta name="description" content="如果當年投了這筆錢…用真實台股歷史資料回測，跟 0050、0056、定存比一比。">
+<link rel="stylesheet" href="css/style.css?v=1">
+</head>
+<body>
+<header class="top">
+  <h1>時光機投資模擬器</h1>
+  <p class="sub">如果當年投了這筆錢…用真實的台股歷史資料算給你看</p>
+</header>
+
+<main class="layout">
+  <form id="form" class="panel controls" autocomplete="off" onsubmit="return false">
+    <label class="field">
+      <span>投資標的</span>
+      <select id="asset"></select>
+    </label>
+
+    <div class="field">
+      <span>投入方式</span>
+      <div class="seg" role="radiogroup" aria-label="投入方式">
+        <label><input type="radio" name="mode" value="lump" checked><span>單筆投入</span></label>
+        <label><input type="radio" name="mode" value="dca"><span>定期定額</span></label>
+      </div>
+    </div>
+
+    <label class="field" id="f-amount">
+      <span>投入金額（元）</span>
+      <input id="amount" type="number" inputmode="numeric" min="1000" step="1000" value="100000">
+    </label>
+    <label class="field hidden" id="f-monthly">
+      <span>每月投入（元）</span>
+      <input id="monthly" type="number" inputmode="numeric" min="100" step="100" value="5000">
+    </label>
+
+    <div class="row2">
+      <label class="field"><span>從哪一年開始</span><select id="startYear"></select></label>
+      <label class="field"><span>到哪一年</span><select id="endYear"></select></label>
+    </div>
+
+    <label class="field">
+      <span>操作策略</span>
+      <select id="strategy">
+        <option value="hold">買進持有（買了就不動）</option>
+        <option value="ma">均線趨勢（站上均線才持有）</option>
+        <option value="cross">黃金／死亡交叉</option>
+        <option value="dip">逢低加碼（定期定額專用）</option>
+      </select>
+    </label>
+    <p class="hint" id="stratHint"></p>
+    <div class="params" id="p-ma">
+      <label class="field"><span>均線天數</span><input id="maN" type="number" min="5" max="250" value="60"></label>
+    </div>
+    <div class="params row2" id="p-cross">
+      <label class="field"><span>短均線</span><input id="crossS" type="number" min="3" max="120" value="20"></label>
+      <label class="field"><span>長均線</span><input id="crossL" type="number" min="10" max="250" value="60"></label>
+    </div>
+    <div class="params" id="p-dip">
+      <label class="field"><span>比一年內高點跌超過（%）就加倍</span><input id="dipPct" type="number" min="5" max="60" value="20"></label>
+    </div>
+
+    <label class="check"><input id="reinvest" type="checkbox" checked><span>配息自動再投入</span></label>
+
+    <details class="adv">
+      <summary>進階設定</summary>
+      <label class="field"><span>手續費折扣（0.6 = 6 折）</span><input id="feeDiscount" type="number" min="0.1" max="1" step="0.05" value="0.6"></label>
+      <label class="field"><span>定存年利率（%）</span><input id="depositRate" type="number" min="0" max="10" step="0.1" value="1.5"></label>
+      <label class="field"><span>未來推估：放幾年</span><input id="projYears" type="number" min="1" max="12" value="10"></label>
+    </details>
+  </form>
+
+  <section class="results">
+    <div class="panel hero" id="hero" aria-live="polite"></div>
+
+    <div class="panel">
+      <div class="chart-head">
+        <h2>資產走勢</h2>
+        <button type="button" class="ghost" id="toggleTable" aria-pressed="false">表格檢視</button>
+      </div>
+      <div class="legend" id="legend"></div>
+      <div class="chart" id="chart"></div>
+      <div class="table-wrap hidden" id="yearTable"></div>
+    </div>
+
+    <div class="panel">
+      <h2>成績比較</h2>
+      <div class="table-wrap" id="compare"></div>
+      <p class="note" id="costNote"></p>
+    </div>
+
+    <div class="panel">
+      <h2>如果從今天開始投？（未來推估）</h2>
+      <p class="note" id="projIntro"></p>
+      <div class="table-wrap" id="proj"></div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <p><strong>本工具僅供學習，過去績效不代表未來。</strong>不構成任何投資建議。</p>
+  <p id="dataNote">資料來源：Yahoo Finance（股價）、臺灣證券交易所（除權息）。</p>
+</footer>
+
+<div class="tip hidden" id="tip" role="status"></div>
+<button type="button" class="mbar hidden" id="mbar" aria-label="跳到結果"></button>
+<script type="module" src="js/app.js?v=1"></script>
+</body>
+</html>
