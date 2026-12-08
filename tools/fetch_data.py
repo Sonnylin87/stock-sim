@@ -53,12 +53,24 @@ def twse_exdiv():
     out = {}
     for y in range(START.year, TODAY.year + 1):
         f = CACHE / f"twt49u_{y}.json"
-        if not f.exists() or y >= TODAY.year:  # 今年的每次重抓
+        if not f.exists() or y >= TODAY.year - 1:  # 今年和去年的每次重抓（跨年時去年底的除息才補得到）
             url = (f"https://www.twse.com.tw/rwd/zh/exRight/TWT49U?startDate={y}0101"
                    f"&endDate={min(dt.date(y, 12, 31), TODAY):%Y%m%d}&response=json")
+            tmp = f.with_suffix(".tmp")
             # 用 curl：Python 3.13 的嚴格憑證檢查會拒絕證交所的憑證（Missing Subject Key Identifier）
-            subprocess.run(["curl", "-s", "--max-time", "30", "-o", str(f), url], check=True)
+            r = subprocess.run(["curl", "-s", "--max-time", "30", "-A", "Mozilla/5.0", "-o", str(tmp), url])
             time.sleep(3)  # 證交所會擋太快的請求
+            try:
+                ok = r.returncode == 0 and json.loads(tmp.read_text(encoding="utf-8")).get("stat") == "OK"
+            except Exception:
+                ok = False
+            if ok:
+                tmp.replace(f)
+            else:
+                tmp.unlink(missing_ok=True)
+                if not f.exists():
+                    raise SystemExit(f"證交所 {y} 年除權息資料抓不到，也沒有快取")
+                print(f"  ⚠️ 證交所 {y} 年抓不到（可能擋國外 IP），沿用上次的快取")
         o = json.loads(f.read_text(encoding="utf-8"))
         assert o.get("stat") == "OK", (y, o.get("stat"))
         for r in o["data"]:
@@ -125,7 +137,7 @@ def clean(days, close, divs, code):
 
 def main():
     ex = twse_exdiv()
-    index = []
+    index, objs = [], {}
     for code, name, kind in LIST:
         h = yf.Ticker(f"{code}.TW").history(start=START.isoformat(), auto_adjust=False, actions=True)
         h = h[h["Close"].notna() & (h["Close"] > 0)]
@@ -166,12 +178,30 @@ def main():
         obj = {"code": code, "name": name, "kind": kind, "epoch": EPOCH.isoformat(), "dd": dd,
                "c": [rnd(x) for x in close],
                "div": [[d, round(v, 4)] for d, v in sorted(divs.items())]}
-        (OUT / f"{code}.json").write_text(json.dumps(obj, separators=(",", ":")), encoding="utf-8")
+        objs[code] = obj
         first, last = EPOCH + dt.timedelta(days[0]), EPOCH + dt.timedelta(days[-1])
         index.append({"code": code, "name": name, "kind": kind,
                       "first": first.isoformat(), "last": last.isoformat()})
         print(code, first, last, len(days), "天,", len(divs), "次配息")
 
+    # 安全檢查：有任何一檔看起來壞掉就整批不寫（自動更新時 workflow 會失敗並寄信）
+    problems = []
+    for it in index:
+        code, new = it["code"], objs[it["code"]]
+        if dt.date.fromisoformat(it["last"]) < TODAY - dt.timedelta(days=10):
+            problems.append(f"{code} 最新資料只到 {it['last']}")
+        old_f = OUT / f"{code}.json"
+        if old_f.exists():
+            old = json.loads(old_f.read_text(encoding="utf-8"))
+            if len(new["dd"]) < len(old["dd"]) - 5:
+                problems.append(f"{code} 天數變少：{len(old['dd'])} → {len(new['dd'])}")
+            if len(new["div"]) < len(old["div"]):
+                problems.append(f"{code} 配息次數變少：{len(old['div'])} → {len(new['div'])}")
+    if problems:
+        raise SystemExit("資料檢查沒過，不寫入：\n  " + "\n  ".join(problems))
+
+    for code, obj in objs.items():
+        (OUT / f"{code}.json").write_text(json.dumps(obj, separators=(",", ":")), encoding="utf-8")
     (OUT / "index.json").write_text(json.dumps({"updated": TODAY.isoformat(), "list": index},
                                                ensure_ascii=False, indent=1), encoding="utf-8")
 

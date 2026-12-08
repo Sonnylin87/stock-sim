@@ -1,7 +1,7 @@
 import { prepareSeries, buildFlows, simulate, simulateDeposit, rollingReturns, projectValue, dateToDay, dayToDate } from './engine.js';
 import { renderChart, fmtMoney } from './chart.js';
 
-const V = '2'; // 資料版本：更新 data/ 後加 1
+let V = ''; // 資料版本 = index.json 的更新日期（自動更新後瀏覽器會抓新檔）
 const $ = (id) => document.getElementById(id);
 const cache = new Map();
 let INDEX = null, lastResult = null;
@@ -228,7 +228,8 @@ function renderProjection(f, S, A, B) {
 }
 
 async function init() {
-  INDEX = await fetch(`data/index.json?v=${V}`).then(r => r.json());
+  INDEX = await fetch('data/index.json', { cache: 'no-cache' }).then(r => r.json());
+  V = INDEX.updated;
   const etf = INDEX.list.filter(x => x.kind === 'etf'), stk = INDEX.list.filter(x => x.kind !== 'etf');
   const opt = (x) => `<option value="${x.code}">${x.code} ${x.name}</option>`;
   $('asset').innerHTML = `<optgroup label="ETF">${etf.map(opt).join('')}</optgroup><optgroup label="個股">${stk.map(opt).join('')}</optgroup>`;
