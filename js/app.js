@@ -67,6 +67,10 @@ function readHash() {
 }
 
 function syncControls() {
+  // 「到哪一年」不能比「從哪一年開始」早：早的年份變灰；若已選到更早的，自動跳到最新一年
+  const sy = +$('startYear').value, endSel = $('endYear');
+  for (const o of endSel.options) o.disabled = +o.value < sy;
+  if (+endSel.value < sy) endSel.value = endSel.options[endSel.options.length - 1].value;
   const mode = document.querySelector('input[name=mode]:checked').value;
   $('f-amount').classList.toggle('hidden', mode !== 'lump');
   $('f-monthly').classList.toggle('hidden', mode !== 'dca');
@@ -88,8 +92,7 @@ async function run() {
   syncControls();
   const f = readForm();
   writeHash(f);
-  let { startYear, endYear } = f;
-  if (endYear < startYear) [startYear, endYear] = [endYear, startYear];
+  const { startYear, endYear } = f;
   const startDay = dateToDay(startYear, 0, 1), endDay = dateToDay(endYear, 11, 31);
   const strategy = { type: f.strategy, n: f.maN, short: Math.min(f.crossS, f.crossL - 1), long: f.crossL, pct: f.dipPct };
   const base = { startDay, endDay, mode: f.mode, amount: f.amount, monthly: f.monthly, reinvest: f.reinvest, feeDiscount: f.feeDiscount, depositRate: f.depositRate };
