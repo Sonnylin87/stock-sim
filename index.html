@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>時光機投資模擬器</title>
 <meta name="description" content="如果當年投了這筆錢…用真實台股歷史資料回測，跟 0050、0056、定存比一比。">
-<link rel="stylesheet" href="css/style.css?v=1">
+<link rel="stylesheet" href="css/style.css?v=2">
 </head>
 <body>
 <header class="top">
@@ -93,6 +93,21 @@
     </div>
 
     <div class="panel">
+      <div class="chart-head">
+        <h2>配息明細</h2>
+        <label class="mini">看哪一個：
+          <select id="divWho"><option value="0">你的選擇</option><option value="1">0050</option><option value="2" selected>0056</option></select>
+        </label>
+      </div>
+      <p class="note" id="divIntro"></p>
+      <div class="table-wrap" id="divYear"></div>
+      <details class="adv" id="divDetailBox">
+        <summary id="divDetailTitle">每一次配息</summary>
+        <div class="table-wrap" id="divDetail"></div>
+      </details>
+    </div>
+
+    <div class="panel">
       <h2>如果從今天開始投？（未來推估）</h2>
       <p class="note" id="projIntro"></p>
       <div class="table-wrap" id="proj"></div>
@@ -107,6 +122,6 @@
 
 <div class="tip hidden" id="tip" role="status"></div>
 <button type="button" class="mbar hidden" id="mbar" aria-label="跳到結果"></button>
-<script type="module" src="js/app.js?v=1"></script>
+<script type="module" src="js/app.js?v=2"></script>
 </body>
 </html>

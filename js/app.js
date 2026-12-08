@@ -1,7 +1,7 @@
 import { prepareSeries, buildFlows, simulate, simulateDeposit, rollingReturns, projectValue, dateToDay, dayToDate } from './engine.js';
 import { renderChart, fmtMoney } from './chart.js';
 
-const V = '1'; // 資料版本：更新 data/ 後加 1
+const V = '2'; // 資料版本：更新 data/ 後加 1
 const $ = (id) => document.getElementById(id);
 const cache = new Map();
 let INDEX = null, lastResult = null;
@@ -111,6 +111,7 @@ async function run() {
   renderChartBlock(r, rows);
   renderCompare(rows, f);
   renderYearTable(r, rows);
+  renderDividends(rows, f);
   renderProjection(f, S, A, B);
 }
 
@@ -170,6 +171,40 @@ function renderYearTable(r, rows) {
     '</tbody></table>';
 }
 
+function renderDividends(rows, f) {
+  const parts = rows.slice(0, 3); // 你的選擇、0050、0056
+  const years = new Map();
+  parts.forEach((x, k) => {
+    for (const e of x.res.divEvents) {
+      const y = dayToDate(e.day).getUTCFullYear();
+      if (!years.has(y)) years.set(y, [0, 0, 0]);
+      years.get(y)[k] += e.gross - e.nhi;
+    }
+  });
+  const ys = [...years.keys()].sort((a, b) => a - b);
+  const tot = [0, 1, 2].map(k => parts[k].res.divNet);
+  const money = (v) => v ? Math.round(v).toLocaleString('zh-TW') : '—';
+  $('divIntro').textContent = (f.reinvest
+    ? '配息有自動再投入，所以股數會越滾越多，後面幾年領得比較多。'
+    : '配息沒有再投入，股數不變，每年領的錢主要看每股配多少。') +
+    '金額已扣二代健保（單筆 ≥ 2 萬收 2.11%）。';
+  $('divYear').innerHTML = ys.length
+    ? `<table><thead><tr><th>年份</th>${parts.map(x => `<th><span class="sw" style="background:${x.color}"></span>${x.short}</th>`).join('')}</tr></thead><tbody>` +
+      ys.map(y => `<tr><td>${y}</td>${years.get(y).map(v => `<td>${money(v)}</td>`).join('')}</tr>`).join('') +
+      `<tr class="total"><td>合計</td>${tot.map(v => `<td>${money(v)}</td>`).join('')}</tr></tbody></table>`
+    : '<p class="note">這段期間沒有領到配息。</p>';
+
+  const k = +$('divWho').value, who = parts[k];
+  $('divDetailTitle').textContent = `${who.short} 每一次配息（${who.res.divEvents.length} 次）`;
+  $('divDetail').innerHTML = who.res.divEvents.length
+    ? '<table><thead><tr><th>除息日</th><th>每股配息</th><th>殖利率</th><th>持有股數</th><th>領到</th><th>二代健保</th></tr></thead><tbody>' +
+      who.res.divEvents.slice().reverse().map(e =>
+        `<tr><td>${ymd(e.day)}</td><td>${e.perShare.toFixed(e.perShare < 1 ? 3 : 2)} 元</td><td>${(e.perShare / e.price * 100).toFixed(2)}%</td>` +
+        `<td>${Math.round(e.shares).toLocaleString('zh-TW')}</td><td>${Math.round(e.gross - e.nhi).toLocaleString('zh-TW')}</td><td>${e.nhi ? e.nhi.toLocaleString('zh-TW') : '—'}</td></tr>`).join('') +
+      '</tbody></table><p class="note">殖利率 = 這次每股配息 ÷ 除息前一天收盤價（單次，不是一整年）。每股配息已換算成現在的股數單位（例如 0050 在 2025 年 1 拆 4）。</p>'
+    : '<p class="note">沒有領到配息。</p>';
+}
+
 function renderProjection(f, S, A, B) {
   const N = f.projYears;
   const list = [S, A, B].filter((x, k, arr) => arr.findIndex(y => y.code === x.code) === k);
@@ -213,6 +248,7 @@ async function init() {
   const schedule = () => { clearTimeout(timer); timer = setTimeout(() => run().catch(showError), 150); };
   $('form').addEventListener('input', schedule);
   $('form').addEventListener('change', schedule);
+  $('divWho').addEventListener('change', () => lastResult && renderDividends(currentRows(), lastResult.f));
   $('toggleTable').addEventListener('click', () => {
     const on = $('yearTable').classList.toggle('hidden') === false;
     $('toggleTable').setAttribute('aria-pressed', on);

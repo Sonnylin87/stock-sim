@@ -105,6 +105,7 @@ export function simulate(S, opt) {
 
   let shares = 0, cash = 0, pocket = 0; // pocket = 不再投入的配息
   let fees = 0, taxes = 0, nhi = 0, divGross = 0, trades = 0, principal = 0;
+  const divEvents = []; // 每次領息：{day, perShare, shares, gross, nhi, price}
   let units = 0; // 用來算時間加權淨值（最大回撤）
   const days = [], values = [], principals = [], navs = [];
   const dailyRate = Math.log(1 + opt.depositRate) / 365;
@@ -137,6 +138,7 @@ export function simulate(S, opt) {
       const gross = shares * dv;
       const h = gross >= NHI_THRESHOLD ? Math.round(gross * NHI_RATE) : 0;
       divGross += gross; nhi += h;
+      divEvents.push({ day, perShare: dv, shares, gross, nhi: h, price: S.c[i - 1] });
       if (opt.reinvest) cash += gross - h; else pocket += gross - h;
     }
     const valueBefore = shares * px + cash + pocket;
@@ -160,7 +162,7 @@ export function simulate(S, opt) {
   return {
     days, values, principals, final, principal, profit: final - principal,
     totalReturn: principal ? final / principal - 1 : 0,
-    cagr: xirr(xirrFlows), mdd, divGross, divNet: divGross - nhi, nhi, fees, taxes, trades,
+    cagr: xirr(xirrFlows), mdd, divEvents, divGross, divNet: divGross - nhi, nhi, fees, taxes, trades,
   };
 }
 
@@ -180,7 +182,7 @@ export function simulateDeposit(dayList, flows, rate) {
   const xf = flows.map(f => ({ day: f.day, amount: -f.amount }));
   if (dayList.length) xf.push({ day: dayList[dayList.length - 1], amount: final });
   return { days: dayList, values, principals, final, principal, profit: final - principal,
-    totalReturn: principal ? final / principal - 1 : 0, cagr: xirr(xf), mdd: 0,
+    totalReturn: principal ? final / principal - 1 : 0, cagr: xirr(xf), mdd: 0, divEvents: [],
     divGross: 0, divNet: 0, nhi: 0, fees: 0, taxes: 0, trades: 0 };
 }
 
